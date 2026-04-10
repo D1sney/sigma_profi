@@ -6,15 +6,101 @@ import { evaluateMessage } from "./rule-engine.js";
 import { normalizeCustomMessage, normalizeTelegramUpdate } from "./normalizers.js";
 import { buildShiftTable, createShiftRecord } from "./shift-table-adapter.js";
 
+function getMessageText(message) {
+  return String(message.caption || message.text || "").trim();
+}
+
+function summarizeAuthor(author = {}) {
+  return author.displayName || (author.username ? `@${author.username}` : null) || author.telegramUserId || "Неизвестный отправитель";
+}
+
+function describeMessageShape(message) {
+  const hasText = Boolean(getMessageText(message));
+
+  if (message.hasPhoto && hasText) {
+    return "photo_with_text";
+  }
+
+  if (message.hasPhoto) {
+    return "photo_only";
+  }
+
+  if (hasText) {
+    return "text_only";
+  }
+
+  return "empty";
+}
+
+function describeSignalSource(messageShape) {
+  if (messageShape === "photo_only") {
+    return "отправил только фото";
+  }
+
+  if (messageShape === "text_only") {
+    return "отправил только текст";
+  }
+
+  if (messageShape === "photo_with_text") {
+    return "отправил фото с подписью";
+  }
+
+  return "отправил сообщение без текста и фото";
+}
+
+function describeManualReviewReason(reasonCode) {
+  if (reasonCode === "employee_not_found") {
+    return "система не смогла определить сотрудника";
+  }
+
+  if (reasonCode === "employee_ambiguous") {
+    return "система нашла несколько кандидатов";
+  }
+
+  if (reasonCode === "outside_allowed_window") {
+    return "сообщение пришло вне разрешённого временного окна";
+  }
+
+  if (reasonCode === "photo_missing") {
+    return "сообщение похоже на отметку, но без фотографии";
+  }
+
+  return "событие требует ручной проверки";
+}
+
+function buildManualReviewPresentation(task) {
+  const authorLabel = summarizeAuthor({
+    displayName: task.authorDisplayName,
+    username: task.authorUsername,
+    telegramUserId: task.authorTelegramUserId
+  });
+  const signalSource = describeSignalSource(task.messageShape);
+  const reasonTail = describeManualReviewReason(task.reasonCode);
+
+  let operatorHint = "Проверьте сотрудника и дату смены, затем подтвердите, исправьте или отклоните кейс.";
+
+  if (task.reasonCode === "outside_allowed_window") {
+    operatorHint = "Проверьте, считать ли это сообщение отметкой за смену на указанную дату.";
+  }
+
+  if (task.reasonCode === "photo_missing") {
+    operatorHint = "По ТЗ фотография является основным основанием, поэтому здесь нужно решение оператора.";
+  }
+
+  if (task.reasonCode === "employee_ambiguous") {
+    operatorHint = "Выберите правильного сотрудника из кандидатов или отклоните событие.";
+  }
+
+  return {
+    messageShape: task.messageShape,
+    summary: `${authorLabel} ${signalSource}, но ${reasonTail}.`,
+    operatorHint
+  };
+}
+
 function createProcessingLog(message, decision) {
-  const employeeName =
-    decision.acceptedPayload?.employeeName ||
-    decision.employee?.fullName ||
-    null;
-  const employeeId =
-    decision.acceptedPayload?.employeeId ||
-    decision.employee?.id ||
-    null;
+  const employeeName = decision.acceptedPayload?.employeeName || decision.employee?.fullName || null;
+  const employeeId = decision.acceptedPayload?.employeeId || decision.employee?.id || null;
 
   return {
     id: crypto.randomUUID(),
@@ -33,7 +119,7 @@ function createProcessingLog(message, decision) {
 }
 
 function createManualReviewTask(message, decision) {
-  return {
+  const task = {
     id: crypto.randomUUID(),
     sourceKey: message.sourceKey,
     messageId: message.messageId,
@@ -41,9 +127,69 @@ function createManualReviewTask(message, decision) {
     createdAt: new Date().toISOString(),
     reasonCode: decision.reasonCode,
     reason: decision.reason,
+    groupId: message.groupId || decision.group?.id || null,
+    groupName: message.groupName || decision.group?.name || null,
+    telegramChatId: message.telegramChatId || String(decision.group?.telegramChatId || ""),
+    sentAt: message.sentAt || null,
+    caption: message.caption || "",
+    text: message.text || message.caption || "",
+    messagePreview: getMessageText(message) || null,
+    messageShape: describeMessageShape(message),
+    hasPhoto: Boolean(message.hasPhoto),
+    photoCount: Array.isArray(message.photoIds) ? message.photoIds.length : 0,
+    photoIds: Array.isArray(message.photoIds) ? message.photoIds.map(String) : [],
+    authorTelegramUserId: message.author?.telegramUserId || null,
+    authorUsername: message.author?.username || null,
+    authorDisplayName: message.author?.displayName || null,
     suggestedEmployeeId: decision.employee?.id || null,
+    suggestedEmployeeName: decision.employee?.fullName || null,
     suggestedShiftDate: decision.shiftTiming?.shiftDate || decision.acceptedPayload?.shiftDate || null,
     candidates: decision.candidates || []
+  };
+
+  return {
+    ...task,
+    ...buildManualReviewPresentation(task)
+  };
+}
+
+function hydrateManualReviewTask(task, state) {
+  const sourceMessage = state.messages.find((item) => item.sourceKey === task.sourceKey) || null;
+  const group =
+    state.groups.find((item) => item.id === (task.groupId || sourceMessage?.groupId)) ||
+    state.groups.find((item) => String(item.telegramChatId) === String(task.telegramChatId || sourceMessage?.telegramChatId || ""));
+  const employee =
+    state.employees.find((item) => item.id === task.suggestedEmployeeId) ||
+    state.employees.find((item) => item.id === task.resolvedEmployeeId) ||
+    null;
+
+  const hydrated = {
+    ...task,
+    groupId: task.groupId || sourceMessage?.groupId || group?.id || null,
+    groupName: task.groupName || sourceMessage?.groupName || group?.name || null,
+    telegramChatId: task.telegramChatId || sourceMessage?.telegramChatId || String(group?.telegramChatId || ""),
+    sentAt: task.sentAt || sourceMessage?.sentAt || null,
+    caption: task.caption ?? sourceMessage?.caption ?? "",
+    text: task.text ?? sourceMessage?.text ?? sourceMessage?.caption ?? "",
+    messagePreview: task.messagePreview || getMessageText(sourceMessage || task) || null,
+    messageShape: task.messageShape || describeMessageShape(sourceMessage || task),
+    hasPhoto: typeof task.hasPhoto === "boolean" ? task.hasPhoto : Boolean(sourceMessage?.hasPhoto),
+    photoCount:
+      typeof task.photoCount === "number"
+        ? task.photoCount
+        : Array.isArray(sourceMessage?.photoIds)
+          ? sourceMessage.photoIds.length
+          : 0,
+    photoIds: Array.isArray(task.photoIds) ? task.photoIds : Array.isArray(sourceMessage?.photoIds) ? sourceMessage.photoIds : [],
+    authorTelegramUserId: task.authorTelegramUserId || sourceMessage?.author?.telegramUserId || null,
+    authorUsername: task.authorUsername || sourceMessage?.author?.username || null,
+    authorDisplayName: task.authorDisplayName || sourceMessage?.author?.displayName || null,
+    suggestedEmployeeName: task.suggestedEmployeeName || employee?.fullName || null
+  };
+
+  return {
+    ...hydrated,
+    ...buildManualReviewPresentation(hydrated)
   };
 }
 
@@ -292,7 +438,7 @@ export class ShiftAutomationService {
 
         return createRegistrationReply({
           employee,
-          replyText: `Регистрация завершена. Вы добавлены как ${employee.fullName}. Теперь бот сможет использовать ваш Telegram-аккаунт для сопоставления в группах.`
+          replyText: `Регистрация завершена. Вы добавлены как ${employee.fullName}. Теперь бот сможет использовать ваш Telegram-аккаунт для сопоставления в рабочих группах.`
         });
       }
 
@@ -321,7 +467,15 @@ export class ShiftAutomationService {
 
   async listManualReviewTasks() {
     const state = await this.store.snapshot();
-    return state.manualReviewTasks;
+    return [...state.manualReviewTasks]
+      .map((task) => hydrateManualReviewTask(task, state))
+      .sort((left, right) => {
+        if (left.status !== right.status) {
+          return left.status === "open" ? -1 : 1;
+        }
+
+        return String(right.createdAt || "").localeCompare(String(left.createdAt || ""));
+      });
   }
 
   async listShiftRecords() {
@@ -460,6 +614,9 @@ export class ShiftAutomationService {
         throw new Error("Source message not found");
       }
 
+      const group =
+        state.groups.find((item) => item.id === message.groupId) ||
+        state.groups.find((item) => String(item.telegramChatId) === String(message.telegramChatId));
       const action = payload?.action;
 
       if (!["approve", "correct", "reject"].includes(action)) {
@@ -472,6 +629,8 @@ export class ShiftAutomationService {
       task.note = payload?.note || null;
 
       let shiftRecord = null;
+      let resolvedEmployee = null;
+      let resolvedShiftDate = null;
 
       if (action === "reject") {
         message.processingStatus = "rejected";
@@ -481,9 +640,6 @@ export class ShiftAutomationService {
         const employeeId = payload?.employeeId || task.suggestedEmployeeId;
         const shiftDate = payload?.shiftDate || task.suggestedShiftDate;
         const employee = state.employees.find((item) => item.id === employeeId);
-        const group =
-          state.groups.find((item) => item.id === message.groupId) ||
-          state.groups.find((item) => String(item.telegramChatId) === String(message.telegramChatId));
 
         if (!employee) {
           throw new Error("Employee not found for manual review resolution");
@@ -499,7 +655,13 @@ export class ShiftAutomationService {
           throw new Error("Duplicate shift detected during manual review resolution");
         }
 
+        resolvedEmployee = employee;
+        resolvedShiftDate = shiftDate;
+
         const decision = {
+          status: "accepted",
+          reasonCode: action === "approve" ? "manual_approve" : "manual_correct",
+          reason: payload?.note || "Подтверждено оператором",
           acceptedPayload: {
             groupId: group?.id || message.groupId,
             groupName: group?.name || message.groupName || "Не указана",
@@ -525,20 +687,34 @@ export class ShiftAutomationService {
         message.processingReason = payload?.note || "Подтверждено оператором";
       }
 
-      state.processingLogs.push({
-        id: crypto.randomUUID(),
-        sourceKey: message.sourceKey,
-        messageId: message.messageId,
-        groupId: message.groupId,
-        telegramChatId: message.telegramChatId,
-        status: message.processingStatus,
-        reasonCode: message.processingReasonCode,
-        reason: message.processingReason,
-        processedAt: new Date().toISOString()
-      });
+      task.resolvedEmployeeId = resolvedEmployee?.id || payload?.employeeId || task.suggestedEmployeeId || null;
+      task.resolvedEmployeeName = resolvedEmployee?.fullName || null;
+      task.resolvedShiftDate = resolvedShiftDate || payload?.shiftDate || task.suggestedShiftDate || null;
+
+      state.processingLogs.push(
+        createProcessingLog(
+          {
+            ...message,
+            groupName: message.groupName || group?.name || task.groupName || null
+          },
+          {
+            status: message.processingStatus,
+            reasonCode: message.processingReasonCode,
+            reason: message.processingReason,
+            group,
+            employee: resolvedEmployee,
+            acceptedPayload: resolvedEmployee
+              ? {
+                  employeeId: resolvedEmployee.id,
+                  employeeName: resolvedEmployee.fullName
+                }
+              : null
+          }
+        )
+      );
 
       return {
-        task,
+        task: hydrateManualReviewTask(task, state),
         message,
         shiftRecord
       };

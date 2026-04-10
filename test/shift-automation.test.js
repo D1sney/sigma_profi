@@ -138,6 +138,35 @@ test("sends message outside allowed time window to manual review", async () => {
   }
 });
 
+test("sends text-only employee signal to manual review with detailed context", async () => {
+  const { service, cleanup } = await createService();
+
+  try {
+    const result = await service.ingestCustomMessage({
+      messageId: "msg-4a",
+      groupId: "group_north",
+      text: "Иванов Иван",
+      sentAt: "2026-04-10T07:15:00+03:00",
+      author: {
+        telegramUserId: "7777",
+        username: "ivan_worker",
+        displayName: "Иван Вахтовик"
+      }
+    });
+
+    assert.equal(result.decision.status, "manual_review");
+    assert.equal(result.decision.reasonCode, "photo_missing");
+
+    const [task] = await service.listManualReviewTasks();
+    assert.equal(task.messageShape, "text_only");
+    assert.equal(task.groupName, "Северный пост");
+    assert.equal(task.authorUsername, "ivan_worker");
+    assert.match(task.summary, /только текст/u);
+  } finally {
+    await cleanup();
+  }
+});
+
 test("manual review correction creates a shift record", async () => {
   const { service, cleanup } = await createService();
 
@@ -167,6 +196,10 @@ test("manual review correction creates a shift record", async () => {
     const shifts = await service.listShiftRecords();
     assert.equal(shifts.length, 1);
     assert.equal(shifts[0].decisionSource, "manual_review");
+
+    const logs = await service.listLogs();
+    assert.equal(logs[0].groupName, "Северный пост");
+    assert.equal(logs[0].employeeName, "Иванов Иван");
   } finally {
     await cleanup();
   }

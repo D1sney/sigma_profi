@@ -1,6 +1,10 @@
 import { resolveShiftTiming } from "../utils/time.js";
 import { textContainsAlias } from "../utils/text.js";
 
+function getMessageText(message) {
+  return String(message.caption || message.text || "").trim();
+}
+
 function findGroup(state, message) {
   if (message.groupId) {
     const group = state.groups.find((item) => item.id === message.groupId);
@@ -21,22 +25,23 @@ function resolveEmployee(state, group, message) {
   const allowedIds = new Set(group.allowedEmployeeIds || []);
   const employees = state.employees.filter((employee) => allowedIds.has(employee.id));
   const telegramMatches = [];
-  const captionMatches = [];
+  const textMatches = [];
+  const messageText = getMessageText(message);
 
   for (const employee of employees) {
     if (message.author.telegramUserId && employee.telegramUserIds?.map(String).includes(String(message.author.telegramUserId))) {
       telegramMatches.push(employee);
     }
 
-    if (employee.aliases?.some((alias) => textContainsAlias(message.caption, alias))) {
-      captionMatches.push(employee);
+    if (employee.aliases?.some((alias) => textContainsAlias(messageText, alias))) {
+      textMatches.push(employee);
     }
   }
 
-  const combinedIds = new Set([...telegramMatches, ...captionMatches].map((employee) => employee.id));
+  const combinedIds = new Set([...telegramMatches, ...textMatches].map((employee) => employee.id));
   const combinedMatches = employees.filter((employee) => combinedIds.has(employee.id));
 
-  if (telegramMatches.length === 1 && (captionMatches.length === 0 || captionMatches.some((employee) => employee.id === telegramMatches[0].id))) {
+  if (telegramMatches.length === 1 && (textMatches.length === 0 || textMatches.some((employee) => employee.id === telegramMatches[0].id))) {
     return {
       status: "resolved",
       employee: telegramMatches[0],
@@ -44,10 +49,10 @@ function resolveEmployee(state, group, message) {
     };
   }
 
-  if (telegramMatches.length === 0 && captionMatches.length === 1) {
+  if (telegramMatches.length === 0 && textMatches.length === 1) {
     return {
       status: "resolved",
-      employee: captionMatches[0],
+      employee: textMatches[0],
       basis: "caption_alias"
     };
   }
@@ -72,13 +77,15 @@ function resolveEmployee(state, group, message) {
 }
 
 function findExistingShift(state, acceptedPayload) {
-  return state.shiftRecords.find((record) => {
-    return (
-      record.employeeId === acceptedPayload.employeeId &&
-      record.shiftDate === acceptedPayload.shiftDate &&
-      record.objectName === acceptedPayload.objectName
-    );
-  }) || null;
+  return (
+    state.shiftRecords.find((record) => {
+      return (
+        record.employeeId === acceptedPayload.employeeId &&
+        record.shiftDate === acceptedPayload.shiftDate &&
+        record.objectName === acceptedPayload.objectName
+      );
+    }) || null
+  );
 }
 
 export function evaluateMessage(state, message) {
@@ -110,15 +117,29 @@ export function evaluateMessage(state, message) {
     };
   }
 
+  const employeeResult = resolveEmployee(state, group, message);
+
   if (!message.hasPhoto) {
+    const hasTextSignal = getMessageText(message).length > 0;
+    const hasEmployeeSignal = employeeResult.status === "resolved" || (employeeResult.candidates || []).length > 0;
+
+    if (hasTextSignal && hasEmployeeSignal) {
+      return {
+        status: "manual_review",
+        reasonCode: "photo_missing",
+        reason: "Сообщение похоже на отметку о смене, но фотография отсутствует",
+        group,
+        employee: employeeResult.status === "resolved" ? employeeResult.employee : null,
+        candidates: employeeResult.candidates || []
+      };
+    }
+
     return {
       status: "rejected",
       reasonCode: "photo_required",
       reason: "Сообщение не содержит фотографии"
     };
   }
-
-  const employeeResult = resolveEmployee(state, group, message);
 
   if (employeeResult.status !== "resolved") {
     return {

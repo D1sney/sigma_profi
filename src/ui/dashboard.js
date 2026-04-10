@@ -14,6 +14,7 @@ export function renderDashboardHtml() {
         --muted: #6b665d;
         --accent: #0f766e;
         --accent-2: #c2410c;
+        --accent-3: #475569;
         --error-bg: #fff2eb;
         --error-border: #efc2ae;
         --success-bg: #ecfaf7;
@@ -29,7 +30,7 @@ export function renderDashboardHtml() {
         color: var(--text);
       }
       .shell {
-        max-width: 1280px;
+        max-width: 1360px;
         margin: 0 auto;
         padding: 24px;
       }
@@ -49,7 +50,7 @@ export function renderDashboardHtml() {
       .hero p {
         margin: 0;
         color: var(--muted);
-        max-width: 900px;
+        max-width: 920px;
         line-height: 1.5;
       }
       .toolbar {
@@ -58,10 +59,11 @@ export function renderDashboardHtml() {
         gap: 12px;
         margin-top: 10px;
       }
-      input, button, textarea {
+      input, button, textarea, select {
         font: inherit;
       }
-      input, textarea {
+      input, textarea, select {
+        width: 100%;
         padding: 10px 12px;
         border-radius: 12px;
         border: 1px solid var(--border);
@@ -77,6 +79,13 @@ export function renderDashboardHtml() {
       }
       button.secondary {
         background: var(--accent-2);
+      }
+      button.ghost {
+        background: var(--accent-3);
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
       }
       .notice-region {
         position: sticky;
@@ -168,6 +177,10 @@ export function renderDashboardHtml() {
         background: #fff0e3;
         color: #9a3412;
       }
+      .pill.dark {
+        background: #e7ecf3;
+        color: #334155;
+      }
       .mono {
         font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
         font-size: 12px;
@@ -176,13 +189,59 @@ export function renderDashboardHtml() {
         white-space: pre-wrap;
         line-height: 1.45;
       }
+      .stack {
+        display: grid;
+        gap: 8px;
+      }
+      .meta-block {
+        display: grid;
+        gap: 4px;
+      }
+      .meta-row {
+        line-height: 1.45;
+      }
+      .review-actions {
+        display: grid;
+        gap: 10px;
+        min-width: 280px;
+      }
+      .field-label {
+        display: block;
+        margin-bottom: 4px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .action-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .action-row button {
+        flex: 1 1 140px;
+      }
+      .summary {
+        font-weight: 600;
+        line-height: 1.45;
+      }
+      .tag-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .wide-pre {
+        overflow-x: auto;
+        background: #faf7f0;
+        border-radius: 14px;
+        padding: 12px;
+        border: 1px solid #ece6d9;
+      }
     </style>
   </head>
   <body>
     <div class="shell">
       <section class="hero">
         <h1>Sigma Profi</h1>
-        <p>Панель наблюдения за системой учёта смен. Здесь можно увидеть группы, сотрудников, статус Telegram-бота, регистрацию через личные сообщения, журнал обработки и итоговые отметки по сменам.</p>
+        <p>Панель наблюдения за системой учёта смен. Здесь можно видеть группы, сотрудников, Telegram-статус, регистрацию через личные сообщения, спорные кейсы для ручной проверки, журнал обработки и итоговую таблицу смен.</p>
         <div class="toolbar">
           <input id="adminToken" placeholder="Admin token для защищённых действий" style="min-width:320px" />
           <button id="refreshBtn">Обновить данные</button>
@@ -206,7 +265,7 @@ export function renderDashboardHtml() {
 
       <section class="section card">
         <h2>Как добавить сотрудника</h2>
-        <p class="muted">Сотрудник пишет боту в личные сообщения команду <span class="mono">/register</span>, затем отправляет ФИО и алиасы. После этого его Telegram-аккаунт привязывается к сотруднику, и бот сможет сопоставлять его сообщения в рабочих группах.</p>
+        <p class="muted">Сотрудник пишет боту в личные сообщения команду <span class="mono">/register</span>, затем отправляет ФИО и алиасы. После этого его Telegram-аккаунт привязывается к сотруднику, и бот может сопоставлять сообщения в рабочих группах.</p>
       </section>
 
       <section class="section card">
@@ -225,7 +284,7 @@ export function renderDashboardHtml() {
       </section>
 
       <section class="section card">
-        <h2>Открытые manual review</h2>
+        <h2>Ручная проверка</h2>
         <table id="manualTable"></table>
       </section>
 
@@ -244,30 +303,48 @@ export function renderDashboardHtml() {
       const adminTokenInput = document.getElementById("adminToken");
       const noticeRegion = document.getElementById("noticeRegion");
       const savedToken = localStorage.getItem("sigmaAdminToken");
-      if (savedToken) adminTokenInput.value = savedToken;
+      const dashboardState = {
+        employees: [],
+        manual: []
+      };
 
-      adminTokenInput.addEventListener("change", () => {
+      if (savedToken) {
+        adminTokenInput.value = savedToken;
+      }
+
+      adminTokenInput.addEventListener("change", function () {
         localStorage.setItem("sigmaAdminToken", adminTokenInput.value.trim());
       });
 
-      function showNotice(message, type = "info", title = "Уведомление") {
+      function escapeHtml(value) {
+        return String(value ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function showNotice(message, type, title) {
         const notice = document.createElement("div");
-        notice.className = "notice " + type;
+        notice.className = "notice " + (type || "info");
         notice.innerHTML =
-          '<p class="notice-title">' + title + '</p>' +
-          '<p class="notice-text">' + message + '</p>';
+          '<p class="notice-title">' + escapeHtml(title || "Уведомление") + "</p>" +
+          '<p class="notice-text">' + escapeHtml(message) + "</p>";
 
         noticeRegion.prepend(notice);
 
-        setTimeout(() => {
+        setTimeout(function () {
           notice.remove();
         }, 5000);
       }
 
       async function parseJsonResponse(res) {
-        const payload = await res.json().catch(() => ({
-          message: "Сервер вернул некорректный ответ"
-        }));
+        const payload = await res.json().catch(function () {
+          return {
+            message: "Сервер вернул некорректный ответ"
+          };
+        });
 
         if (!res.ok) {
           const error = new Error(payload.message || ("Request failed with status " + res.status));
@@ -280,13 +357,13 @@ export function renderDashboardHtml() {
       }
 
       function formatActionError(error) {
-        if (error?.status === 403) {
+        if (error && error.status === 403) {
           return adminTokenInput.value.trim()
             ? "Недостаточно прав для этого действия. Проверьте admin token."
             : "Для этого действия нужен admin token. Вставьте его в поле сверху и повторите.";
         }
 
-        return error?.message || "Не удалось выполнить действие";
+        return (error && error.message) || "Не удалось выполнить действие";
       }
 
       async function getJson(url) {
@@ -304,12 +381,251 @@ export function renderDashboardHtml() {
           },
           body: JSON.stringify(payload || {})
         });
+
         return parseJsonResponse(res);
+      }
+
+      function formatDateTime(value) {
+        if (!value) {
+          return "—";
+        }
+
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) {
+          return String(value);
+        }
+
+        return date.toLocaleString("ru-RU", {
+          dateStyle: "short",
+          timeStyle: "medium"
+        });
+      }
+
+      function statusPill(value) {
+        const warn = value === "discovered" || value === "manual_review" || value === "open";
+        const dark = value === "resolved" || value === "rejected";
+        return '<span class="pill ' + (warn ? "warn" : dark ? "dark" : "") + '">' + escapeHtml(value || "unknown") + "</span>";
+      }
+
+      function renderTable(elementId, columns, rows) {
+        const table = document.getElementById(elementId);
+        const header = "<tr>" + columns.map(function (column) {
+          return "<th>" + escapeHtml(column.label) + "</th>";
+        }).join("") + "</tr>";
+
+        const body = rows.length
+          ? rows.map(function (row) {
+              return "<tr>" + columns.map(function (column) {
+                if (column.render) {
+                  return "<td>" + column.render(row) + "</td>";
+                }
+
+                return "<td>" + escapeHtml(row[column.key] ?? "") + "</td>";
+              }).join("") + "</tr>";
+            }).join("")
+          : '<tr><td colspan="' + columns.length + '" class="muted">Пока нет данных</td></tr>';
+
+        table.innerHTML = "<thead>" + header + "</thead><tbody>" + body + "</tbody>";
+      }
+
+      function employeeOptionsHtml(task) {
+        const priorityIds = new Set(
+          [task.suggestedEmployeeId]
+            .concat((task.candidates || []).map(function (candidate) { return candidate.employeeId; }))
+            .filter(Boolean)
+        );
+
+        const orderedEmployees = dashboardState.employees
+          .slice()
+          .sort(function (left, right) {
+            const leftPriority = priorityIds.has(left.id) ? 0 : 1;
+            const rightPriority = priorityIds.has(right.id) ? 0 : 1;
+
+            if (leftPriority !== rightPriority) {
+              return leftPriority - rightPriority;
+            }
+
+            return String(left.fullName || "").localeCompare(String(right.fullName || ""), "ru");
+          });
+
+        const placeholder = '<option value="">Выберите сотрудника</option>';
+        const options = orderedEmployees.map(function (employee) {
+          const selected = employee.id === task.suggestedEmployeeId ? " selected" : "";
+          return '<option value="' + escapeHtml(employee.id) + '"' + selected + ">" +
+            escapeHtml(employee.fullName) +
+            " (" + escapeHtml(employee.id) + ")" +
+            "</option>";
+        }).join("");
+
+        return placeholder + options;
+      }
+
+      function renderTaskTags(task) {
+        const tags = [];
+        tags.push(task.hasPhoto ? '<span class="pill">есть фото</span>' : '<span class="pill warn">без фото</span>');
+
+        if (task.messageShape === "photo_only") {
+          tags.push('<span class="pill warn">только фото</span>');
+        } else if (task.messageShape === "text_only") {
+          tags.push('<span class="pill warn">только текст</span>');
+        } else if (task.messageShape === "photo_with_text") {
+          tags.push('<span class="pill">фото + подпись</span>');
+        }
+
+        if (task.reasonCode) {
+          tags.push('<span class="pill dark">' + escapeHtml(task.reasonCode) + "</span>");
+        }
+
+        return '<div class="tag-row">' + tags.join("") + "</div>";
+      }
+
+      function renderManualResolution(task) {
+        if (task.status === "open") {
+          const noteId = "note-" + task.id;
+          const employeeId = "employee-" + task.id;
+          const shiftDateId = "shift-date-" + task.id;
+
+          return '<div class="review-actions">' +
+            '<div><label class="field-label" for="' + escapeHtml(employeeId) + '">Сотрудник</label><select id="' + escapeHtml(employeeId) + '">' + employeeOptionsHtml(task) + "</select></div>" +
+            '<div><label class="field-label" for="' + escapeHtml(shiftDateId) + '">Дата смены</label><input id="' + escapeHtml(shiftDateId) + '" type="date" value="' + escapeHtml(task.suggestedShiftDate || "") + '" /></div>' +
+            '<div><label class="field-label" for="' + escapeHtml(noteId) + '">Комментарий оператора</label><textarea id="' + escapeHtml(noteId) + '" rows="3" placeholder="Например: подтверждено вручную"></textarea></div>' +
+            '<div class="action-row">' +
+              '<button data-manual-action="approve" data-task-id="' + escapeHtml(task.id) + '">Подтвердить</button>' +
+              '<button class="secondary" data-manual-action="correct" data-task-id="' + escapeHtml(task.id) + '">Исправить</button>' +
+              '<button class="ghost" data-manual-action="reject" data-task-id="' + escapeHtml(task.id) + '">Отклонить</button>' +
+            "</div>" +
+          "</div>";
+        }
+
+        const resolutionLabel =
+          task.resolution === "approve"
+            ? "Подтверждено оператором"
+            : task.resolution === "correct"
+              ? "Исправлено оператором"
+              : task.resolution === "reject"
+                ? "Отклонено оператором"
+                : "Решено";
+
+        return '<div class="stack">' +
+          "<div>" + statusPill(task.status) + "</div>" +
+          '<div class="summary">' + escapeHtml(resolutionLabel) + "</div>" +
+          '<div class="meta-block">' +
+            '<div class="meta-row"><span class="muted">Сотрудник:</span> ' + escapeHtml(task.resolvedEmployeeName || task.suggestedEmployeeName || "—") + "</div>" +
+            '<div class="meta-row"><span class="muted">Дата смены:</span> ' + escapeHtml(task.resolvedShiftDate || task.suggestedShiftDate || "—") + "</div>" +
+            '<div class="meta-row"><span class="muted">Решено:</span> ' + escapeHtml(formatDateTime(task.resolvedAt)) + "</div>" +
+          "</div>" +
+          (task.note ? '<div class="meta-row"><span class="muted">Комментарий:</span> ' + escapeHtml(task.note) + "</div>" : "") +
+        "</div>";
+      }
+
+      function renderManualTable(tasks) {
+        renderTable("manualTable", [
+          {
+            label: "Ситуация",
+            render: function (task) {
+              return '<div class="stack">' +
+                "<div>" + statusPill(task.status) + "</div>" +
+                '<div class="summary">' + escapeHtml(task.summary || task.reason || "Требуется ручная проверка") + "</div>" +
+                '<div class="meta-row muted">Причина: ' + escapeHtml(task.reason || "—") + "</div>" +
+                '<div class="mono">task ' + escapeHtml(task.id) + " • msg " + escapeHtml(task.messageId || "—") + "</div>" +
+                renderTaskTags(task) +
+              "</div>";
+            }
+          },
+          {
+            label: "Контекст",
+            render: function (task) {
+              const authorParts = [];
+
+              if (task.authorDisplayName) {
+                authorParts.push(task.authorDisplayName);
+              }
+
+              if (task.authorUsername) {
+                authorParts.push("@" + task.authorUsername);
+              }
+
+              if (task.authorTelegramUserId) {
+                authorParts.push("id " + task.authorTelegramUserId);
+              }
+
+              const candidates = (task.candidates || []).length
+                ? (task.candidates || []).map(function (candidate) {
+                    return escapeHtml(candidate.fullName || candidate.employeeId || "—") + " (" + escapeHtml(candidate.employeeId || "—") + ")";
+                  }).join("<br />")
+                : "—";
+
+              return '<div class="stack">' +
+                '<div class="meta-row"><span class="muted">Группа:</span> ' + escapeHtml(task.groupName || task.telegramChatId || "—") + "</div>" +
+                '<div class="meta-row"><span class="muted">Автор:</span> ' + escapeHtml(authorParts.join(" • ") || "—") + "</div>" +
+                '<div class="meta-row"><span class="muted">Отправлено:</span> ' + escapeHtml(formatDateTime(task.sentAt)) + "</div>" +
+                '<div class="meta-row"><span class="muted">Текст / подпись:</span> ' + escapeHtml(task.messagePreview || "нет текста") + "</div>" +
+                '<div class="meta-row"><span class="muted">Кандидаты:</span><br />' + candidates + "</div>" +
+              "</div>";
+            }
+          },
+          {
+            label: "Рекомендация системы",
+            render: function (task) {
+              return '<div class="stack">' +
+                '<div class="meta-row"><span class="muted">Сотрудник:</span> ' + escapeHtml(task.suggestedEmployeeName || task.suggestedEmployeeId || "—") + "</div>" +
+                '<div class="meta-row"><span class="muted">Дата смены:</span> ' + escapeHtml(task.suggestedShiftDate || "—") + "</div>" +
+                '<div class="meta-row"><span class="muted">Подсказка:</span> ' + escapeHtml(task.operatorHint || "—") + "</div>" +
+              "</div>";
+            }
+          },
+          {
+            label: "Решение оператора",
+            render: function (task) {
+              return renderManualResolution(task);
+            }
+          }
+        ], tasks);
+      }
+
+      function getTaskControlValue(prefix, taskId) {
+        const element = document.getElementById(prefix + "-" + taskId);
+        return element ? element.value.trim() : "";
+      }
+
+      async function resolveManualTask(taskId, action) {
+        const payload = {
+          action: action
+        };
+        const employeeId = getTaskControlValue("employee", taskId);
+        const shiftDate = getTaskControlValue("shift-date", taskId);
+        const note = getTaskControlValue("note", taskId);
+
+        if (note) {
+          payload.note = note;
+        }
+
+        if (employeeId) {
+          payload.employeeId = employeeId;
+        }
+
+        if (shiftDate) {
+          payload.shiftDate = shiftDate;
+        }
+
+        if (action === "correct" && (!employeeId || !shiftDate)) {
+          showNotice("Для исправления нужно выбрать сотрудника и дату смены.", "error", "Ручная проверка");
+          return;
+        }
+
+        try {
+          await postJson("/api/manual-review/" + encodeURIComponent(taskId) + "/resolve", payload);
+          showNotice("Решение по спорному кейсу сохранено.", "success", "Ручная проверка");
+          await refresh();
+        } catch (error) {
+          showNotice(formatActionError(error), "error", "Ручная проверка");
+        }
       }
 
       async function enableGroup(groupId) {
         try {
-          await postJson("/api/groups/" + groupId + "/configure", {
+          await postJson("/api/groups/" + encodeURIComponent(groupId) + "/configure", {
             enabledForProcessing: true
           });
           showNotice("Группа включена в обработку.", "success", "Готово");
@@ -319,22 +635,8 @@ export function renderDashboardHtml() {
         }
       }
 
-      function renderTable(elementId, columns, rows) {
-        const table = document.getElementById(elementId);
-        const header = "<tr>" + columns.map((column) => "<th>" + column.label + "</th>").join("") + "</tr>";
-        const body = rows.length
-          ? rows.map((row) => "<tr>" + columns.map((column) => "<td>" + (column.render ? column.render(row) : (row[column.key] ?? "")) + "</td>").join("") + "</tr>").join("")
-          : '<tr><td colspan="' + columns.length + '" class="muted">Пока нет данных</td></tr>';
-        table.innerHTML = "<thead>" + header + "</thead><tbody>" + body + "</tbody>";
-      }
-
-      function statusPill(value) {
-        const warn = value === "discovered" || value === "manual_review" || value === "open";
-        return '<span class="pill ' + (warn ? "warn" : "") + '">' + value + "</span>";
-      }
-
       async function refresh() {
-        const [groups, employees, registrations, manual, logs, shiftsTable, telegram] = await Promise.all([
+        const results = await Promise.all([
           getJson("/api/groups"),
           getJson("/api/employees"),
           getJson("/api/registration-sessions"),
@@ -344,64 +646,89 @@ export function renderDashboardHtml() {
           getJson("/api/telegram/status")
         ]);
 
+        const groups = results[0];
+        const employees = results[1];
+        const registrations = results[2];
+        const manual = results[3];
+        const logs = results[4];
+        const shiftsTable = results[5];
+        const telegram = results[6];
+
+        dashboardState.employees = employees;
+        dashboardState.manual = manual;
+
         document.getElementById("groupsCount").textContent = groups.length;
         document.getElementById("employeesCount").textContent = employees.length;
-        document.getElementById("manualCount").textContent = manual.filter((item) => item.status === "open").length;
-        document.getElementById("shiftsCount").textContent = shiftsTable.rows.reduce((sum, row) => sum + Object.values(row.marks).filter((v) => v === 1).length, 0);
+        document.getElementById("manualCount").textContent = manual.filter(function (item) { return item.status === "open"; }).length;
+        document.getElementById("shiftsCount").textContent = shiftsTable.rows.reduce(function (sum, row) {
+          return sum + Object.values(row.marks).filter(function (value) { return value === 1; }).length;
+        }, 0);
 
-        document.getElementById("telegramStatus").textContent = JSON.stringify(telegram, null, 2);
+        document.getElementById("telegramStatus").innerHTML =
+          '<pre class="wide-pre status">' + escapeHtml(JSON.stringify(telegram, null, 2)) + "</pre>";
 
         renderTable("groupsTable", [
           { label: "Название", key: "name" },
           { label: "Chat ID", key: "telegramChatId" },
-          { label: "Статус", render: (row) => statusPill(row.status || (row.enabledForProcessing ? "active" : "discovered")) },
-          { label: "Обработка", render: (row) => row.enabledForProcessing ? "Включена" : "Не включена" },
+          { label: "Статус", render: function (row) { return statusPill(row.status || (row.enabledForProcessing ? "active" : "discovered")); } },
+          { label: "Обработка", render: function (row) { return row.enabledForProcessing ? "Включена" : "Не включена"; } },
           { label: "Объект", key: "objectName" },
-          { label: "Действие", render: (row) => row.enabledForProcessing ? "—" : '<button onclick="enableGroup(\\'' + row.id + '\\')">Включить</button>' }
+          {
+            label: "Действие",
+            render: function (row) {
+              return row.enabledForProcessing
+                ? "—"
+                : '<button data-enable-group="' + escapeHtml(row.id) + '">Включить</button>';
+            }
+          }
         ], groups);
 
         renderTable("employeesTable", [
           { label: "ФИО", key: "fullName" },
-          { label: "Telegram IDs", render: (row) => (row.telegramUserIds || []).join(", ") },
-          { label: "Алиасы", render: (row) => (row.aliases || []).join(", ") },
+          { label: "Telegram IDs", render: function (row) { return escapeHtml((row.telegramUserIds || []).join(", ")); } },
+          { label: "Алиасы", render: function (row) { return escapeHtml((row.aliases || []).join(", ")); } },
           { label: "Источник", key: "createdVia" }
         ], employees);
 
         renderTable("registrationsTable", [
           { label: "Telegram user", key: "telegramUserId" },
           { label: "Шаг", key: "step" },
-          { label: "Статус", render: (row) => statusPill(row.status) },
+          { label: "Статус", render: function (row) { return statusPill(row.status); } },
           { label: "Employee ID", key: "employeeId" }
         ], registrations);
 
-        renderTable("manualTable", [
-          { label: "Message ID", key: "messageId" },
-          { label: "Статус", render: (row) => statusPill(row.status) },
-          { label: "Причина", key: "reason" },
-          { label: "Suggested employee", key: "suggestedEmployeeId" },
-          { label: "Suggested shift", key: "suggestedShiftDate" }
-        ], manual);
+        renderManualTable(manual);
 
         renderTable("logsTable", [
-          { label: "Когда", key: "processedAt" },
-          { label: "Группа", render: (row) => row.groupName || row.telegramChatId || "—" },
-          { label: "Сотрудник", render: (row) => row.employeeName || "—" },
+          { label: "Когда", render: function (row) { return escapeHtml(formatDateTime(row.processedAt)); } },
+          { label: "Группа", render: function (row) { return escapeHtml(row.groupName || row.telegramChatId || "—"); } },
+          { label: "Сотрудник", render: function (row) { return escapeHtml(row.employeeName || "—"); } },
           { label: "Message", key: "messageId" },
-          { label: "Статус", render: (row) => statusPill(row.status) },
+          { label: "Статус", render: function (row) { return statusPill(row.status); } },
           { label: "Причина", key: "reason" }
-        ], logs.slice(0, 30));
+        ], logs.slice(0, 40));
 
-        const shiftColumns = [{ label: "Сотрудник", key: "employeeName" }, ...shiftsTable.dates.map((date) => ({ label: date, render: (row) => row.marks[date] || "" }))];
+        const shiftColumns = [{ label: "Сотрудник", key: "employeeName" }].concat(
+          shiftsTable.dates.map(function (date) {
+            return {
+              label: date,
+              render: function (row) {
+                return escapeHtml(row.marks[date] || "");
+              }
+            };
+          })
+        );
+
         renderTable("shiftsTable", shiftColumns, shiftsTable.rows);
       }
 
-      document.getElementById("refreshBtn").addEventListener("click", () => {
-        refresh().catch((error) => {
+      document.getElementById("refreshBtn").addEventListener("click", function () {
+        refresh().catch(function (error) {
           showNotice(error.message, "error", "Ошибка обновления");
         });
       });
 
-      document.getElementById("setupWebhookBtn").addEventListener("click", async () => {
+      document.getElementById("setupWebhookBtn").addEventListener("click", async function () {
         try {
           await postJson("/api/telegram/setup", {});
           showNotice("Webhook успешно проверен и настроен.", "success", "Telegram");
@@ -411,9 +738,23 @@ export function renderDashboardHtml() {
         }
       });
 
-      window.enableGroup = enableGroup;
+      document.addEventListener("click", function (event) {
+        const enableGroupId = event.target.dataset.enableGroup;
 
-      refresh().catch((error) => {
+        if (enableGroupId) {
+          enableGroup(enableGroupId);
+          return;
+        }
+
+        const manualAction = event.target.dataset.manualAction;
+        const taskId = event.target.dataset.taskId;
+
+        if (manualAction && taskId) {
+          resolveManualTask(taskId, manualAction);
+        }
+      });
+
+      refresh().catch(function (error) {
         document.getElementById("telegramStatus").textContent = "Ошибка загрузки: " + error.message;
         showNotice(error.message, "error", "Ошибка загрузки");
       });
