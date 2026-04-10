@@ -390,9 +390,132 @@
         padding: 16px;
         border: 1px solid rgba(16, 40, 36, 0.08);
       }
+      .dashboard-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.45fr) minmax(360px, 0.95fr);
+        gap: 22px;
+        align-items: start;
+      }
+      .dashboard-main,
+      .dashboard-side {
+        display: grid;
+        gap: 22px;
+      }
+      .overview-grid {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 16px;
+      }
+      .metric-card {
+        grid-column: span 3;
+      }
+      .spotlight-card {
+        grid-column: span 8;
+      }
+      .signal-card {
+        grid-column: span 4;
+      }
+      .split-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 22px;
+      }
+      .stack-grid {
+        display: grid;
+        gap: 22px;
+      }
+      .manual-board {
+        display: grid;
+        gap: 16px;
+      }
+      .manual-empty {
+        padding: 28px;
+        border: 1px dashed rgba(16, 40, 36, 0.16);
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.62);
+        color: var(--muted);
+        text-align: center;
+      }
+      .manual-card {
+        display: grid;
+        grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.75fr);
+        gap: 16px;
+        padding: 18px;
+        border-radius: 24px;
+        border: 1px solid rgba(16, 40, 36, 0.08);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(249, 244, 236, 0.96));
+      }
+      .manual-card.resolved {
+        background: linear-gradient(180deg, rgba(248, 246, 242, 0.88), rgba(241, 237, 231, 0.96));
+      }
+      .manual-main,
+      .manual-side {
+        display: grid;
+        gap: 12px;
+      }
+      .manual-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .manual-title {
+        margin: 0;
+        font-size: 20px;
+        line-height: 1.35;
+        letter-spacing: -0.02em;
+      }
+      .manual-subtitle {
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+      .manual-meta-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .manual-meta {
+        padding: 14px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.74);
+        border: 1px solid rgba(16, 40, 36, 0.07);
+      }
+      .manual-meta strong {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 12px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .manual-resolved {
+        padding: 16px;
+        border-radius: 20px;
+        border: 1px solid rgba(16, 40, 36, 0.08);
+        background: rgba(255, 255, 255, 0.72);
+      }
+      .sticky-card {
+        position: sticky;
+        top: 18px;
+      }
       @media (max-width: 1080px) {
+        .dashboard-grid,
         .hero-top {
           grid-template-columns: 1fr;
+        }
+        .split-grid,
+        .manual-card,
+        .manual-meta-grid {
+          grid-template-columns: 1fr;
+        }
+        .metric-card,
+        .spotlight-card,
+        .signal-card {
+          grid-column: span 12;
+        }
+        .sticky-card {
+          position: static;
         }
       }
       @media (max-width: 720px) {
@@ -405,6 +528,9 @@
         }
         .toolbar-actions, .quick-nav, .action-row {
           flex-direction: column;
+        }
+        .overview-grid {
+          grid-template-columns: 1fr;
         }
       }
     </style>
@@ -446,114 +572,120 @@
       </section>
 
       <div id="noticeRegion" class="notice-region" aria-live="polite"></div>
+      <div class="dashboard-grid">
+        <div class="dashboard-main">
+          <div class="overview-grid">
+            <div class="card metric-card"><h2>Группы</h2><div class="metric" id="groupsCount">-</div><div class="muted">рабочих чатов в системе</div></div>
+            <div class="card metric-card"><h2>Сотрудники</h2><div class="metric" id="employeesCount">-</div><div class="muted">зарегистрированных профилей</div></div>
+            <div class="card metric-card"><h2>Manual Review</h2><div class="metric" id="manualCount">-</div><div class="muted">кейсов ждут оператора</div></div>
+            <div class="card metric-card"><h2>Автоотметки</h2><div class="metric" id="shiftsCount">-</div><div class="muted">принятых отметок по сменам</div></div>
+          </div>
 
-      <div class="grid">
-        <div class="card"><h2>Группы</h2><div class="metric" id="groupsCount">-</div><div class="muted">в системе</div></div>
-        <div class="card"><h2>Сотрудники</h2><div class="metric" id="employeesCount">-</div><div class="muted">зарегистрировано</div></div>
-        <div class="card"><h2>Спорные кейсы</h2><div class="metric" id="manualCount">-</div><div class="muted">открытых задач</div></div>
-        <div class="card"><h2>Автоотметки</h2><div class="metric" id="shiftsCount">-</div><div class="muted">записей смен</div></div>
+          <section id="manualSection" class="card spotlight-card">
+            <div class="section-head">
+              <div class="section-copy">
+                <span class="section-kicker">Manual Review</span>
+                <h2>Очередь спорных ситуаций</h2>
+                <p>Главный операторский контур. Вместо длинной технической таблицы здесь собрана карточная очередь с понятным контекстом, рекомендацией системы и быстрыми действиями.</p>
+              </div>
+              <div class="section-note">Открытые кейсы всегда выше уже решённых.</div>
+            </div>
+            <div id="manualBoard" class="manual-board"></div>
+          </section>
+
+          <div class="split-grid">
+            <section id="logsSection" class="card">
+              <div class="section-head">
+                <div class="section-copy">
+                  <span class="section-kicker">Processing Log</span>
+                  <h2>Журнал обработки</h2>
+                  <p>Каждое сообщение получает финальный статус: принято, отклонено или передано на ручную проверку.</p>
+                </div>
+              </div>
+              <div class="table-shell">
+                <table id="logsTable"></table>
+              </div>
+            </section>
+
+            <section id="shiftsSection" class="card">
+              <div class="section-head">
+                <div class="section-copy">
+                  <span class="section-kicker">Shift Table</span>
+                  <h2>Таблица смен</h2>
+                  <p>Итоговая витрина по принятым отметкам после автоматической обработки или ручного подтверждения.</p>
+                </div>
+              </div>
+              <div class="table-shell">
+                <table id="shiftsTable"></table>
+              </div>
+            </section>
+          </div>
+
+          <div class="split-grid">
+            <section id="groupsSection" class="card">
+              <div class="section-head">
+                <div class="section-copy">
+                  <span class="section-kicker">Groups</span>
+                  <h2>Подключённые группы</h2>
+                  <p>Новые Telegram-группы появляются автоматически после первого сообщения боту. Для начала обработки их можно включить отсюда.</p>
+                </div>
+              </div>
+              <div class="table-shell">
+                <table id="groupsTable"></table>
+              </div>
+            </section>
+
+            <section id="employeesSection" class="card">
+              <div class="section-head">
+                <div class="section-copy">
+                  <span class="section-kicker">Employees</span>
+                  <h2>Сотрудники</h2>
+                  <p>База сотрудников, Telegram-привязки и алиасы, по которым система ищет совпадения в подписи и тексте сообщения.</p>
+                </div>
+              </div>
+              <div class="table-shell">
+                <table id="employeesTable"></table>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <div class="dashboard-side">
+          <section id="telegramSection" class="card sticky-card">
+            <div class="section-head">
+              <div class="section-copy">
+                <span class="section-kicker">Telegram</span>
+                <h2>Статус подключения</h2>
+                <p>Быстрый способ понять, подключён ли бот, какой webhook ожидается и что реально отвечает Telegram.</p>
+              </div>
+            </div>
+            <div id="telegramStatus" class="status muted">Загрузка...</div>
+          </section>
+
+          <section class="card signal-card">
+            <div class="section-head">
+              <div class="section-copy">
+                <span class="section-kicker">Регистрация</span>
+                <h2>Как добавить сотрудника</h2>
+                <p>Сотрудник пишет боту в личные сообщения команду <span class="mono">/register</span>, затем отправляет ФИО и алиасы. После этого его Telegram-аккаунт привязывается к карточке сотрудника.</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="section-head">
+              <div class="section-copy">
+                <span class="section-kicker">Registration Flow</span>
+                <h2>Сессии регистрации</h2>
+                <p>Технический журнал личных сообщений с ботом, через которые сотрудники проходят привязку к системе.</p>
+              </div>
+            </div>
+            <div class="table-shell">
+              <table id="registrationsTable"></table>
+            </div>
+          </section>
+        </div>
       </div>
-
-      <section id="telegramSection" class="section card">
-        <div class="section-head">
-          <div class="section-copy">
-            <span class="section-kicker">Telegram</span>
-            <h2>Статус подключения</h2>
-            <p>Здесь видно, подключён ли бот, какой webhook ожидается и что реально отвечает Telegram на стороне интеграции.</p>
-          </div>
-          <div class="section-note">Быстрый способ понять, почему бот может не реагировать на сообщения.</div>
-        </div>
-        <div id="telegramStatus" class="status muted">Загрузка...</div>
-      </section>
-
-      <section class="section card">
-        <div class="section-head">
-          <div class="section-copy">
-            <span class="section-kicker">Регистрация</span>
-            <h2>Как добавить сотрудника</h2>
-            <p>Сотрудник пишет боту в личные сообщения команду <span class="mono">/register</span>, затем отправляет ФИО и алиасы. После этого его Telegram-аккаунт привязывается к сотруднику, и бот может сопоставлять сообщения в рабочих группах.</p>
-          </div>
-        </div>
-      </section>
-
-      <section id="groupsSection" class="section card">
-        <div class="section-head">
-          <div class="section-copy">
-            <span class="section-kicker">Groups</span>
-            <h2>Подключённые группы</h2>
-            <p>Новые Telegram-группы появляются автоматически после первого сообщения боту. Для начала обработки их можно включить прямо отсюда.</p>
-          </div>
-        </div>
-        <div class="table-shell">
-          <table id="groupsTable"></table>
-        </div>
-      </section>
-
-      <section id="employeesSection" class="section card">
-        <div class="section-head">
-          <div class="section-copy">
-            <span class="section-kicker">Employees</span>
-            <h2>Сотрудники</h2>
-            <p>Здесь хранится база сотрудников, Telegram-привязки и алиасы, по которым система ищет совпадения в подписи и тексте сообщения.</p>
-          </div>
-        </div>
-        <div class="table-shell">
-          <table id="employeesTable"></table>
-        </div>
-      </section>
-
-      <section class="section card">
-        <div class="section-head">
-          <div class="section-copy">
-            <span class="section-kicker">Registration Flow</span>
-            <h2>Сессии регистрации</h2>
-            <p>Технический журнал личных сообщений с ботом, через которые сотрудники проходят привязку к системе.</p>
-          </div>
-        </div>
-        <div class="table-shell">
-          <table id="registrationsTable"></table>
-        </div>
-      </section>
-
-      <section id="manualSection" class="section card">
-        <div class="section-head">
-          <div class="section-copy">
-            <span class="section-kicker">Manual Review</span>
-            <h2>Очередь спорных ситуаций</h2>
-            <p>Здесь оператор видит полный контекст по каждому спорному кейсу и может сразу подтвердить, исправить или отклонить решение.</p>
-          </div>
-          <div class="section-note">Открытые кейсы всегда выше уже решённых.</div>
-        </div>
-        <div class="table-shell">
-          <table id="manualTable"></table>
-        </div>
-      </section>
-
-      <section id="logsSection" class="section card">
-        <div class="section-head">
-          <div class="section-copy">
-            <span class="section-kicker">Processing Log</span>
-            <h2>Журнал обработки</h2>
-            <p>Каждое сообщение получает финальный статус: принято, отклонено или передано на ручную проверку. Здесь удобно отслеживать, что система сделала и почему.</p>
-          </div>
-        </div>
-        <div class="table-shell">
-          <table id="logsTable"></table>
-        </div>
-      </section>
-
-      <section id="shiftsSection" class="section card">
-        <div class="section-head">
-          <div class="section-copy">
-            <span class="section-kicker">Shift Table</span>
-            <h2>Таблица смен</h2>
-            <p>Итоговая витрина: здесь видно, какие отметки уже попали в рабочую таблицу смен после автоматической обработки или ручного подтверждения оператором.</p>
-          </div>
-        </div>
-        <div class="table-shell">
-          <table id="shiftsTable"></table>
-        </div>
-      </section>
     </div>
 
     <script>
@@ -776,69 +908,59 @@
         "</div>";
       }
 
-      function renderManualTable(tasks) {
-        renderTable("manualTable", [
-          {
-            label: "Ситуация",
-            render: function (task) {
-              return '<div class="stack">' +
-                "<div>" + statusPill(task.status) + "</div>" +
-                '<div class="summary">' + escapeHtml(task.summary || task.reason || "Требуется ручная проверка") + "</div>" +
-                '<div class="meta-row muted">Причина: ' + escapeHtml(task.reason || "—") + "</div>" +
-                '<div class="mono">task ' + escapeHtml(task.id) + " • msg " + escapeHtml(task.messageId || "—") + "</div>" +
-                renderTaskTags(task) +
-              "</div>";
-            }
-          },
-          {
-            label: "Контекст",
-            render: function (task) {
-              const authorParts = [];
+      function renderManualBoard(tasks) {
+        const board = document.getElementById("manualBoard");
 
-              if (task.authorDisplayName) {
-                authorParts.push(task.authorDisplayName);
-              }
+        if (!tasks.length) {
+          board.innerHTML = '<div class="manual-empty">Сейчас спорных кейсов нет. Новые задачи ручной проверки появятся здесь автоматически.</div>';
+          return;
+        }
 
-              if (task.authorUsername) {
-                authorParts.push("@" + task.authorUsername);
-              }
+        board.innerHTML = tasks.map(function (task) {
+          const authorParts = [];
 
-              if (task.authorTelegramUserId) {
-                authorParts.push("id " + task.authorTelegramUserId);
-              }
-
-              const candidates = (task.candidates || []).length
-                ? (task.candidates || []).map(function (candidate) {
-                    return escapeHtml(candidate.fullName || candidate.employeeId || "—") + " (" + escapeHtml(candidate.employeeId || "—") + ")";
-                  }).join("<br />")
-                : "—";
-
-              return '<div class="stack">' +
-                '<div class="meta-row"><span class="muted">Группа:</span> ' + escapeHtml(task.groupName || task.telegramChatId || "—") + "</div>" +
-                '<div class="meta-row"><span class="muted">Автор:</span> ' + escapeHtml(authorParts.join(" • ") || "—") + "</div>" +
-                '<div class="meta-row"><span class="muted">Отправлено:</span> ' + escapeHtml(formatDateTime(task.sentAt)) + "</div>" +
-                '<div class="meta-row"><span class="muted">Текст / подпись:</span> ' + escapeHtml(task.messagePreview || "нет текста") + "</div>" +
-                '<div class="meta-row"><span class="muted">Кандидаты:</span><br />' + candidates + "</div>" +
-              "</div>";
-            }
-          },
-          {
-            label: "Рекомендация системы",
-            render: function (task) {
-              return '<div class="stack">' +
-                '<div class="meta-row"><span class="muted">Сотрудник:</span> ' + escapeHtml(task.suggestedEmployeeName || task.suggestedEmployeeId || "—") + "</div>" +
-                '<div class="meta-row"><span class="muted">Дата смены:</span> ' + escapeHtml(task.suggestedShiftDate || "—") + "</div>" +
-                '<div class="meta-row"><span class="muted">Подсказка:</span> ' + escapeHtml(task.operatorHint || "—") + "</div>" +
-              "</div>";
-            }
-          },
-          {
-            label: "Решение оператора",
-            render: function (task) {
-              return renderManualResolution(task);
-            }
+          if (task.authorDisplayName) {
+            authorParts.push(task.authorDisplayName);
           }
-        ], tasks);
+
+          if (task.authorUsername) {
+            authorParts.push("@" + task.authorUsername);
+          }
+
+          if (task.authorTelegramUserId) {
+            authorParts.push("id " + task.authorTelegramUserId);
+          }
+
+          const candidates = (task.candidates || []).length
+            ? (task.candidates || []).map(function (candidate) {
+                return escapeHtml(candidate.fullName || candidate.employeeId || "—") + " (" + escapeHtml(candidate.employeeId || "—") + ")";
+              }).join("<br />")
+            : "—";
+
+          const resolutionBlock = task.status === "open"
+            ? renderManualResolution(task)
+            : '<div class="manual-resolved">' + renderManualResolution(task) + "</div>";
+
+          return '<article class="manual-card ' + (task.status === "open" ? "open" : "resolved") + '">' +
+            '<div class="manual-main">' +
+              '<div class="manual-head">' +
+                statusPill(task.status) +
+                '<span class="mono">task ' + escapeHtml(task.id) + '</span>' +
+                '<span class="mono">msg ' + escapeHtml(task.messageId || "—") + '</span>' +
+              "</div>" +
+              '<h3 class="manual-title">' + escapeHtml(task.summary || task.reason || "Требуется ручная проверка") + '</h3>' +
+              '<p class="manual-subtitle">' + escapeHtml(task.reason || "—") + '</p>' +
+              renderTaskTags(task) +
+              '<div class="manual-meta-grid">' +
+                '<div class="manual-meta"><strong>Контекст</strong><div class="meta-row"><span class="muted">Группа:</span> ' + escapeHtml(task.groupName || task.telegramChatId || "—") + '</div><div class="meta-row"><span class="muted">Автор:</span> ' + escapeHtml(authorParts.join(" • ") || "—") + '</div><div class="meta-row"><span class="muted">Отправлено:</span> ' + escapeHtml(formatDateTime(task.sentAt)) + '</div></div>' +
+                '<div class="manual-meta"><strong>Сообщение</strong><div class="meta-row">' + escapeHtml(task.messagePreview || "нет текста") + '</div></div>' +
+                '<div class="manual-meta"><strong>Предположение системы</strong><div class="meta-row"><span class="muted">Сотрудник:</span> ' + escapeHtml(task.suggestedEmployeeName || task.suggestedEmployeeId || "—") + '</div><div class="meta-row"><span class="muted">Дата смены:</span> ' + escapeHtml(task.suggestedShiftDate || "—") + '</div><div class="meta-row"><span class="muted">Подсказка:</span> ' + escapeHtml(task.operatorHint || "—") + '</div></div>' +
+                '<div class="manual-meta"><strong>Кандидаты</strong><div class="meta-row">' + candidates + '</div></div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="manual-side">' + resolutionBlock + '</div>' +
+          '</article>';
+        }).join("");
       }
 
       function getTaskControlValue(prefix, taskId) {
@@ -954,7 +1076,7 @@
           { label: "Employee ID", key: "employeeId" }
         ], registrations);
 
-        renderManualTable(manual);
+        renderManualBoard(manual);
 
         renderTable("logsTable", [
           { label: "Когда", render: function (row) { return escapeHtml(formatDateTime(row.processedAt)); } },
