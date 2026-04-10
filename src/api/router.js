@@ -33,31 +33,7 @@ export function createRouter(service) {
     const { pathname } = url;
 
     try {
-      if (request.method === "GET" && pathname === "/") {
-        sendJson(response, 200, {
-          ok: true,
-          service: "sigma-profi-shift-automation",
-          endpoints: [
-            "/ui",
-            "/health",
-            "/api/config",
-            "/api/groups",
-            "/api/employees",
-            "/api/messages",
-            "/api/logs",
-            "/api/manual-review",
-            "/api/registration-sessions",
-            "/api/shifts",
-            "/api/shifts/table",
-            "/api/messages/ingest",
-            "/api/telegram/webhook",
-            "/api/telegram/status"
-          ]
-        });
-        return;
-      }
-
-      if (request.method === "GET" && pathname === "/ui") {
+      if (request.method === "GET" && (pathname === "/" || pathname === "/ui")) {
         sendHtml(response, 200, renderDashboardHtml());
         return;
       }

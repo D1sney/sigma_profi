@@ -1,4 +1,4 @@
-export function renderDashboardHtml() {
+﻿export function renderDashboardHtml() {
   return `<!doctype html>
 <html lang="ru">
   <head>
@@ -6,14 +6,15 @@ export function renderDashboardHtml() {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Sigma Profi Dashboard</title>
     <style>
+      @import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap");
       :root {
-        --bg: #f6f4ef;
-        --panel: #fffdf8;
-        --border: #d9d3c7;
-        --text: #1d1b18;
-        --muted: #6b665d;
+        --panel: rgba(255, 252, 246, 0.88);
+        --panel-strong: rgba(255, 251, 244, 0.96);
+        --border: rgba(110, 92, 66, 0.14);
+        --text: #1d1813;
+        --muted: #6b6156;
         --accent: #0f766e;
-        --accent-2: #c2410c;
+        --accent-2: #c86f31;
         --accent-3: #475569;
         --error-bg: #fff2eb;
         --error-border: #efc2ae;
@@ -21,71 +22,180 @@ export function renderDashboardHtml() {
         --success-border: #9fd4ca;
         --info-bg: #f2fbf9;
         --info-border: #b8d8d2;
+        --shadow-lg: 0 24px 60px rgba(69, 51, 28, 0.12);
+        --shadow-md: 0 14px 34px rgba(69, 51, 28, 0.08);
       }
       * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
       body {
         margin: 0;
-        font-family: "Segoe UI", Tahoma, sans-serif;
-        background: radial-gradient(circle at top left, #fff, #f2eee4 55%, #ece4d4 100%);
+        font-family: "Manrope", "Segoe UI", sans-serif;
+        background:
+          radial-gradient(circle at top left, rgba(255, 255, 255, 0.84), transparent 28%),
+          radial-gradient(circle at 85% 12%, rgba(15, 118, 110, 0.12), transparent 22%),
+          linear-gradient(180deg, #fbf8f2 0%, #f3ecdf 58%, #eee4d6 100%);
         color: var(--text);
       }
       .shell {
-        max-width: 1360px;
+        max-width: 1380px;
         margin: 0 auto;
         padding: 24px;
       }
       .hero {
         display: grid;
-        gap: 14px;
-        padding: 24px;
-        border: 1px solid var(--border);
-        border-radius: 20px;
-        background: linear-gradient(135deg, #fffcf5, #f4efe1);
-        box-shadow: 0 10px 30px rgba(63, 44, 19, 0.08);
+        gap: 18px;
+        padding: 28px;
+        border: 1px solid rgba(255, 255, 255, 0.6);
+        border-radius: 32px;
+        background:
+          radial-gradient(circle at right bottom, rgba(15, 118, 110, 0.10), transparent 30%),
+          linear-gradient(135deg, rgba(255, 252, 246, 0.96), rgba(244, 236, 221, 0.96));
+        box-shadow: var(--shadow-lg);
       }
-      .hero h1 {
-        margin: 0;
-        font-size: 34px;
+      .hero-top {
+        display: grid;
+        grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.8fr);
+        gap: 20px;
+        align-items: start;
       }
-      .hero p {
+      .hero-copy h1 {
+        margin: 14px 0 12px;
+        font-size: clamp(36px, 5vw, 56px);
+        line-height: 0.98;
+        letter-spacing: -0.04em;
+      }
+      .hero-copy p {
         margin: 0;
         color: var(--muted);
-        max-width: 920px;
-        line-height: 1.5;
+        max-width: 820px;
+        font-size: 16px;
+        line-height: 1.7;
       }
-      .toolbar {
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.76);
+        color: #0b5d57;
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+      }
+      .eyebrow::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 0 6px rgba(15, 118, 110, 0.08);
+      }
+      .hero-pills {
         display: flex;
         flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 18px;
+      }
+      .hero-pill {
+        padding: 10px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(16, 40, 36, 0.08);
+        background: rgba(255, 255, 255, 0.78);
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .hero-side {
+        display: grid;
         gap: 12px;
-        margin-top: 10px;
+        padding: 18px;
+        border-radius: 24px;
+        border: 1px solid rgba(16, 40, 36, 0.08);
+        background: rgba(255, 255, 255, 0.72);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      }
+      .hero-side h2 {
+        margin: 0;
+        font-size: 15px;
+      }
+      .hero-side p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.6;
+      }
+      .toolbar {
+        display: grid;
+        gap: 12px;
+      }
+      .toolbar-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .quick-nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .quick-nav a {
+        padding: 10px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(16, 40, 36, 0.08);
+        background: rgba(255, 255, 255, 0.72);
+        color: #102824;
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 800;
       }
       input, button, textarea, select {
         font: inherit;
       }
       input, textarea, select {
         width: 100%;
-        padding: 10px 12px;
-        border-radius: 12px;
-        border: 1px solid var(--border);
-        background: white;
+        padding: 12px 14px;
+        border-radius: 14px;
+        border: 1px solid rgba(16, 40, 36, 0.10);
+        background: rgba(255, 255, 255, 0.92);
+        color: var(--text);
+        transition: border-color 120ms ease, box-shadow 120ms ease;
+      }
+      input:focus, textarea:focus, select:focus {
+        outline: none;
+        border-color: rgba(15, 118, 110, 0.36);
+        box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.10);
       }
       button {
-        padding: 10px 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 12px 16px;
         border: none;
-        border-radius: 12px;
-        background: var(--accent);
+        border-radius: 14px;
+        background: linear-gradient(135deg, var(--accent), #0a5d57);
         color: white;
         cursor: pointer;
+        font-weight: 700;
+        box-shadow: 0 14px 24px rgba(15, 118, 110, 0.16);
+        transition: transform 120ms ease, opacity 120ms ease;
+      }
+      button:hover {
+        transform: translateY(-1px);
       }
       button.secondary {
-        background: var(--accent-2);
+        background: linear-gradient(135deg, var(--accent-2), #af551e);
+        box-shadow: 0 14px 24px rgba(200, 111, 49, 0.18);
       }
       button.ghost {
-        background: var(--accent-3);
+        background: linear-gradient(135deg, var(--accent-3), #364152);
+        box-shadow: 0 14px 24px rgba(71, 85, 105, 0.16);
       }
       button:disabled {
         opacity: 0.6;
         cursor: default;
+        transform: none;
       }
       .notice-region {
         position: sticky;
@@ -97,10 +207,10 @@ export function renderDashboardHtml() {
       }
       .notice {
         padding: 14px 16px;
-        border-radius: 16px;
+        border-radius: 18px;
         border: 1px solid var(--border);
-        background: #fffdf8;
-        box-shadow: 0 10px 28px rgba(63, 44, 19, 0.12);
+        background: rgba(255, 252, 246, 0.94);
+        box-shadow: var(--shadow-md);
       }
       .notice.info {
         background: var(--info-bg);
@@ -132,46 +242,90 @@ export function renderDashboardHtml() {
       }
       .card {
         background: var(--panel);
-        border: 1px solid var(--border);
-        border-radius: 18px;
-        padding: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.55);
+        border-radius: 28px;
+        padding: 20px;
+        box-shadow: var(--shadow-md);
       }
       .card h2 {
         margin: 0 0 12px 0;
-        font-size: 20px;
+        font-size: 24px;
+        letter-spacing: -0.03em;
       }
       .metric {
-        font-size: 28px;
-        font-weight: 700;
+        font-size: clamp(30px, 4vw, 42px);
+        font-weight: 800;
+        letter-spacing: -0.04em;
       }
       .muted {
         color: var(--muted);
       }
+      .table-shell {
+        overflow: hidden;
+        border: 1px solid rgba(16, 40, 36, 0.08);
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.76);
+      }
       table {
         width: 100%;
         border-collapse: collapse;
-        margin-top: 10px;
       }
       th, td {
         text-align: left;
-        padding: 10px 8px;
-        border-bottom: 1px solid #ece6d9;
+        padding: 14px 12px;
+        border-bottom: 1px solid rgba(16, 40, 36, 0.07);
         vertical-align: top;
       }
       th {
-        font-size: 13px;
+        background: rgba(244, 237, 226, 0.88);
+        font-size: 12px;
         color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        font-weight: 800;
       }
       .section {
         margin-top: 22px;
       }
-      .pill {
-        display: inline-block;
-        padding: 4px 8px;
-        border-radius: 999px;
-        background: #e8f7f4;
+      .section-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+      .section-copy h2 {
+        margin-bottom: 8px;
+      }
+      .section-copy p {
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.65;
+      }
+      .section-kicker {
+        display: block;
+        margin-bottom: 8px;
         color: #0b5d57;
         font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .section-note {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        background: rgba(15, 118, 110, 0.10);
+        color: #0b5d57;
+        font-size: 12px;
+        font-weight: 800;
       }
       .pill.warn {
         background: #fff0e3;
@@ -230,23 +384,65 @@ export function renderDashboardHtml() {
       }
       .wide-pre {
         overflow-x: auto;
-        background: #faf7f0;
-        border-radius: 14px;
-        padding: 12px;
-        border: 1px solid #ece6d9;
+        margin: 0;
+        background: linear-gradient(180deg, rgba(247, 242, 232, 0.96), rgba(255, 251, 245, 0.96));
+        border-radius: 20px;
+        padding: 16px;
+        border: 1px solid rgba(16, 40, 36, 0.08);
+      }
+      @media (max-width: 1080px) {
+        .hero-top {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 720px) {
+        .shell {
+          padding: 16px 14px 28px;
+        }
+        .hero, .card {
+          padding: 18px;
+          border-radius: 24px;
+        }
+        .toolbar-actions, .quick-nav, .action-row {
+          flex-direction: column;
+        }
       }
     </style>
   </head>
   <body>
     <div class="shell">
       <section class="hero">
-        <h1>Sigma Profi</h1>
-        <p>Панель наблюдения за системой учёта смен. Здесь можно видеть группы, сотрудников, Telegram-статус, регистрацию через личные сообщения, спорные кейсы для ручной проверки, журнал обработки и итоговую таблицу смен.</p>
-        <div class="toolbar">
-          <input id="adminToken" placeholder="Admin token для защищённых действий" style="min-width:320px" />
-          <button id="refreshBtn">Обновить данные</button>
-          <button id="setupWebhookBtn" class="secondary">Настроить Telegram webhook</button>
+        <div class="hero-top">
+          <div class="hero-copy">
+            <span class="eyebrow">Sigma Profi Operator Console</span>
+            <h1>Смена под контролем, спорные кейсы под рукой.</h1>
+            <p>Единая операторская панель для Telegram-групп, регистрации сотрудников, автоматической отметки выхода на смену и ручной обработки всех спорных ситуаций. Интерфейс собран так, чтобы оператору было легко быстро понять контекст и принять решение.</p>
+            <div class="hero-pills">
+              <span class="hero-pill">Автоматическая обработка сообщений</span>
+              <span class="hero-pill">Живой журнал решений</span>
+              <span class="hero-pill">Очередь ручной проверки</span>
+            </div>
+          </div>
+          <div class="hero-side">
+            <h2>Защищённые действия оператора</h2>
+            <p>Здесь хранится admin token для включения групп, настройки webhook и ручного подтверждения спорных записей.</p>
+            <div class="toolbar">
+              <input id="adminToken" placeholder="Admin token для защищённых действий" />
+              <div class="toolbar-actions">
+                <button id="refreshBtn">Обновить данные</button>
+                <button id="setupWebhookBtn" class="secondary">Настроить Telegram webhook</button>
+              </div>
+            </div>
+          </div>
         </div>
+        <nav class="quick-nav">
+          <a href="#telegramSection">Telegram</a>
+          <a href="#manualSection">Ручная проверка</a>
+          <a href="#groupsSection">Группы</a>
+          <a href="#employeesSection">Сотрудники</a>
+          <a href="#logsSection">Журнал</a>
+          <a href="#shiftsSection">Таблица смен</a>
+        </nav>
       </section>
 
       <div id="noticeRegion" class="notice-region" aria-live="polite"></div>
@@ -258,44 +454,105 @@ export function renderDashboardHtml() {
         <div class="card"><h2>Автоотметки</h2><div class="metric" id="shiftsCount">-</div><div class="muted">записей смен</div></div>
       </div>
 
-      <section class="section card">
-        <h2>Telegram</h2>
+      <section id="telegramSection" class="section card">
+        <div class="section-head">
+          <div class="section-copy">
+            <span class="section-kicker">Telegram</span>
+            <h2>Статус подключения</h2>
+            <p>Здесь видно, подключён ли бот, какой webhook ожидается и что реально отвечает Telegram на стороне интеграции.</p>
+          </div>
+          <div class="section-note">Быстрый способ понять, почему бот может не реагировать на сообщения.</div>
+        </div>
         <div id="telegramStatus" class="status muted">Загрузка...</div>
       </section>
 
       <section class="section card">
-        <h2>Как добавить сотрудника</h2>
-        <p class="muted">Сотрудник пишет боту в личные сообщения команду <span class="mono">/register</span>, затем отправляет ФИО и алиасы. После этого его Telegram-аккаунт привязывается к сотруднику, и бот может сопоставлять сообщения в рабочих группах.</p>
+        <div class="section-head">
+          <div class="section-copy">
+            <span class="section-kicker">Регистрация</span>
+            <h2>Как добавить сотрудника</h2>
+            <p>Сотрудник пишет боту в личные сообщения команду <span class="mono">/register</span>, затем отправляет ФИО и алиасы. После этого его Telegram-аккаунт привязывается к сотруднику, и бот может сопоставлять сообщения в рабочих группах.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="groupsSection" class="section card">
+        <div class="section-head">
+          <div class="section-copy">
+            <span class="section-kicker">Groups</span>
+            <h2>Подключённые группы</h2>
+            <p>Новые Telegram-группы появляются автоматически после первого сообщения боту. Для начала обработки их можно включить прямо отсюда.</p>
+          </div>
+        </div>
+        <div class="table-shell">
+          <table id="groupsTable"></table>
+        </div>
+      </section>
+
+      <section id="employeesSection" class="section card">
+        <div class="section-head">
+          <div class="section-copy">
+            <span class="section-kicker">Employees</span>
+            <h2>Сотрудники</h2>
+            <p>Здесь хранится база сотрудников, Telegram-привязки и алиасы, по которым система ищет совпадения в подписи и тексте сообщения.</p>
+          </div>
+        </div>
+        <div class="table-shell">
+          <table id="employeesTable"></table>
+        </div>
       </section>
 
       <section class="section card">
-        <h2>Группы</h2>
-        <table id="groupsTable"></table>
+        <div class="section-head">
+          <div class="section-copy">
+            <span class="section-kicker">Registration Flow</span>
+            <h2>Сессии регистрации</h2>
+            <p>Технический журнал личных сообщений с ботом, через которые сотрудники проходят привязку к системе.</p>
+          </div>
+        </div>
+        <div class="table-shell">
+          <table id="registrationsTable"></table>
+        </div>
       </section>
 
-      <section class="section card">
-        <h2>Сотрудники</h2>
-        <table id="employeesTable"></table>
+      <section id="manualSection" class="section card">
+        <div class="section-head">
+          <div class="section-copy">
+            <span class="section-kicker">Manual Review</span>
+            <h2>Очередь спорных ситуаций</h2>
+            <p>Здесь оператор видит полный контекст по каждому спорному кейсу и может сразу подтвердить, исправить или отклонить решение.</p>
+          </div>
+          <div class="section-note">Открытые кейсы всегда выше уже решённых.</div>
+        </div>
+        <div class="table-shell">
+          <table id="manualTable"></table>
+        </div>
       </section>
 
-      <section class="section card">
-        <h2>Сессии регистрации</h2>
-        <table id="registrationsTable"></table>
+      <section id="logsSection" class="section card">
+        <div class="section-head">
+          <div class="section-copy">
+            <span class="section-kicker">Processing Log</span>
+            <h2>Журнал обработки</h2>
+            <p>Каждое сообщение получает финальный статус: принято, отклонено или передано на ручную проверку. Здесь удобно отслеживать, что система сделала и почему.</p>
+          </div>
+        </div>
+        <div class="table-shell">
+          <table id="logsTable"></table>
+        </div>
       </section>
 
-      <section class="section card">
-        <h2>Ручная проверка</h2>
-        <table id="manualTable"></table>
-      </section>
-
-      <section class="section card">
-        <h2>Журнал обработки</h2>
-        <table id="logsTable"></table>
-      </section>
-
-      <section class="section card">
-        <h2>Таблица смен</h2>
-        <table id="shiftsTable"></table>
+      <section id="shiftsSection" class="section card">
+        <div class="section-head">
+          <div class="section-copy">
+            <span class="section-kicker">Shift Table</span>
+            <h2>Таблица смен</h2>
+            <p>Итоговая витрина: здесь видно, какие отметки уже попали в рабочую таблицу смен после автоматической обработки или ручного подтверждения оператором.</p>
+          </div>
+        </div>
+        <div class="table-shell">
+          <table id="shiftsTable"></table>
+        </div>
       </section>
     </div>
 
@@ -762,3 +1019,4 @@ export function renderDashboardHtml() {
   </body>
 </html>`;
 }
+
